@@ -17,7 +17,7 @@ pub struct AppConfig {
 }
 
 impl AppConfig {
-    pub fn load(cli_lang: Language, no_cache: bool, json_output: bool) -> Self {
+    pub fn load(cli_lang: Option<Language>, no_cache: bool, json_output: bool) -> Self {
         let lang = Self::resolve_lang(cli_lang);
         let cache_dir = dirs::cache_dir()
             .map(|d| d.join("migros-cli"))
@@ -31,11 +31,10 @@ impl AppConfig {
         }
     }
 
-    fn resolve_lang(cli_lang: Language) -> Language {
-        // CLI flag takes priority (clap already sets default to "en")
-        // Check env var only if CLI is at default
-        if cli_lang != Language::En {
-            return cli_lang;
+    fn resolve_lang(cli_lang: Option<Language>) -> Language {
+        // Explicit CLI flag always takes priority
+        if let Some(lang) = cli_lang {
+            return lang;
         }
 
         if let Ok(env_lang) = std::env::var("MIGROS_LANG") {
@@ -53,11 +52,12 @@ impl AppConfig {
                 "de" => return Language::De,
                 "fr" => return Language::Fr,
                 "it" => return Language::It,
+                "en" => return Language::En,
                 _ => {}
             }
         }
 
-        cli_lang
+        Language::En
     }
 
     fn config_path() -> Option<PathBuf> {

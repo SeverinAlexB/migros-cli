@@ -12,8 +12,8 @@ pub struct Cli {
     pub command: Commands,
 
     /// Language: en, de, fr, it
-    #[arg(long, global = true, default_value = "en")]
-    pub lang: Language,
+    #[arg(long, global = true)]
+    pub lang: Option<Language>,
 
     /// Bypass local cache
     #[arg(long, global = true)]

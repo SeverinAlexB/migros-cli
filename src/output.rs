@@ -42,6 +42,8 @@ struct Labels {
     fiber: &'static str,
     protein: &'static str,
     salt: &'static str,
+    // Cache
+    data_from: &'static str,
 }
 
 fn labels(lang: &str) -> Labels {
@@ -83,6 +85,7 @@ fn labels(lang: &str) -> Labels {
             fiber: "Ballaststoffe",
             protein: "Eiweiss",
             salt: "Salz",
+            data_from: "Daten von",
         },
         "fr" => Labels {
             overview: "Aperçu",
@@ -121,6 +124,7 @@ fn labels(lang: &str) -> Labels {
             fiber: "Fibres alimentaires",
             protein: "Protéines",
             salt: "Sel",
+            data_from: "Données du",
         },
         "it" => Labels {
             overview: "Panoramica",
@@ -159,6 +163,7 @@ fn labels(lang: &str) -> Labels {
             fiber: "Fibre alimentari",
             protein: "Proteine",
             salt: "Sale",
+            data_from: "Dati del",
         },
         _ => Labels {
             overview: "Overview",
@@ -197,16 +202,17 @@ fn labels(lang: &str) -> Labels {
             fiber: "Fiber",
             protein: "Protein",
             salt: "Salt",
+            data_from: "Data from",
         },
     }
 }
 
-fn format_cache_line(cached_at: Option<u64>) -> String {
+fn format_cache_line(cached_at: Option<u64>, l: &Labels) -> String {
     match cached_at {
         Some(ts) => {
             let dt = chrono::DateTime::from_timestamp(ts as i64, 0);
             match dt {
-                Some(dt) => format!("*Data from: {} UTC*\n\n", dt.format("%Y-%m-%d %H:%M:%S")),
+                Some(dt) => format!("*{}: {} UTC*\n\n", l.data_from, dt.format("%Y-%m-%d %H:%M:%S")),
                 None => String::new(),
             }
         }
@@ -222,7 +228,7 @@ pub fn format_search_results(result: &SearchResult, cached_at: Option<u64>, lang
     let l = labels(lang);
     let mut out = String::new();
 
-    out.push_str(&format_cache_line(cached_at));
+    out.push_str(&format_cache_line(cached_at, &l));
 
     out.push_str(&format!(
         "## Migros: \"{}\" ({} {} {} {})\n\n",
@@ -308,7 +314,7 @@ pub fn format_product_detail(
     let l = labels(lang);
     let mut out = String::new();
 
-    out.push_str(&format_cache_line(cached_at));
+    out.push_str(&format_cache_line(cached_at, &l));
 
     match section {
         Some(ProductSection::Overview) => {
@@ -419,12 +425,7 @@ fn format_nutrition(product: &ProductDetail, l: &Labels) -> String {
     let mut out = String::new();
 
     if let Some(ref nutrition) = product.nutrition {
-        // Replace the hardcoded "per" with the localized version
-        let per_display = if nutrition.per.starts_with("per ") {
-            format!("{} {}", l.per, &nutrition.per[4..])
-        } else {
-            nutrition.per.clone()
-        };
+        let per_display = format!("{} {}", l.per, nutrition.per);
 
         out.push_str(&format!("## {} ({})\n\n", l.nutrition, per_display));
         out.push_str(&format!("| {} | {} |\n", l.nutrient, l.amount));
@@ -490,7 +491,7 @@ pub fn format_promotions(result: &PromotionResult, cached_at: Option<u64>, lang:
     let l = labels(lang);
     let mut out = String::new();
 
-    out.push_str(&format_cache_line(cached_at));
+    out.push_str(&format_cache_line(cached_at, &l));
 
     let query_label = result
         .query

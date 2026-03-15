@@ -34,24 +34,21 @@ pub async fn search_promotions(
     limit: u32,
     lang: &str,
 ) -> Result<PromotionResult, AppError> {
-    let mut filters = serde_json::json!({});
-    if let Some(q) = query
-        && !q.trim().is_empty() {
-            filters = serde_json::json!({ "query": q });
-        }
-
     let request = PromotionRequest {
         store_type: "OFFLINE".to_string(),
         period: "CURRENT".to_string(),
         language: lang.to_string(),
-        filters,
+        filters: serde_json::json!({}),
         sort_fields: vec!["categoryLevel".to_string()],
         sort_order: "asc".to_string(),
         from: 0,
+        // Over-fetch to compensate for GROUP_PROMOTION items and client-side query filtering
         until: limit.max(100),
         region: "national".to_string(),
         warehouse: "1".to_string(),
     };
+
+    let query_lower = query.map(|q| q.to_lowercase());
 
     debug!("Searching promotions: {:?}", query);
 
@@ -138,10 +135,19 @@ pub async fn search_promotions(
         }
     }
 
-    let promotions: Vec<Promotion> = product_ids
+    let mut promotions: Vec<Promotion> = product_ids
         .iter()
         .filter_map(|id| promo_map.remove(id))
         .collect();
+
+    // Client-side query filtering (API doesn't support text search in filters)
+    if let Some(ref q) = query_lower {
+        promotions.retain(|p| {
+            p.name.to_lowercase().contains(q)
+                || p.brand.as_ref().is_some_and(|b| b.to_lowercase().contains(q))
+                || p.category.as_ref().is_some_and(|c| c.to_lowercase().contains(q))
+        });
+    }
 
     debug!(
         "Found {} promotions with details (total: {})",

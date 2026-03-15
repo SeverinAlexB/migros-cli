@@ -3,7 +3,7 @@ use crate::model::{NutritionInfo, ProductDetail, ProductSummary};
 /// Parse a Migros product-detail JSON object into a ProductSummary (for search results).
 pub fn parse_product_summary(item: &serde_json::Value, lang: &str) -> Option<ProductSummary> {
     let id = get_uid(item)?;
-    let name = get_name(item);
+    let name = get_name(item, lang);
     let brand = get_brand(item);
     let (price, original_price) = get_prices(item);
     let unit_price = get_unit_price(item);
@@ -32,7 +32,7 @@ pub fn parse_product_summary(item: &serde_json::Value, lang: &str) -> Option<Pro
 /// Parse a Migros product-detail JSON object into a full ProductDetail.
 pub fn parse_product_detail(item: &serde_json::Value, lang: &str) -> Option<ProductDetail> {
     let id = get_uid(item)?;
-    let name = get_name(item);
+    let name = get_name(item, lang);
     let brand = get_brand(item);
     let (price, original_price) = get_prices(item);
     let unit_price = get_unit_price(item);
@@ -128,10 +128,15 @@ fn get_uid(item: &serde_json::Value) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-fn get_name(item: &serde_json::Value) -> String {
+fn get_name(item: &serde_json::Value, lang: &str) -> String {
     item.get("name")
         .and_then(|v| v.as_str())
-        .unwrap_or("Unknown product")
+        .unwrap_or(match lang {
+            "de" => "Unbekanntes Produkt",
+            "fr" => "Produit inconnu",
+            "it" => "Prodotto sconosciuto",
+            _ => "Unknown product",
+        })
         .to_string()
 }
 
@@ -271,7 +276,7 @@ fn get_nutrition(item: &serde_json::Value) -> Option<NutritionInfo> {
     let rows = table.get("rows").and_then(|v| v.as_array())?;
 
     let mut info = NutritionInfo {
-        per: format!("per {per}"),
+        per,
         energy_kj: None,
         energy_kcal: None,
         fat: None,
@@ -297,8 +302,8 @@ fn get_nutrition(item: &serde_json::Value) -> Option<NutritionInfo> {
             .and_then(|v| v.as_str())
             .unwrap_or("");
 
-        if label.contains("energy") || label.contains("energie") || label.contains("energia")
-            || label.contains("energetico")
+        if label.contains("energy") || label.contains("energie") || label.contains("énergie")
+            || label.contains("energia") || label.contains("energetico")
         {
             // Parse "287 kJ (69 kcal)" format
             if let Some(kj) = parse_nutrient_value(value_str, "kJ") {
