@@ -7,7 +7,7 @@ No API key or authentication required. All prices in CHF.
 ## Installation
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SeverinAlexB/migros-cli/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/SeverinAlexB/migros-cli/master/install.sh | sh
 ```
 
 Downloads the latest binary to `/usr/local/bin`. Run again to update.
