@@ -175,21 +175,42 @@ fn parse_promotion_from_detail(
     // Extract promotion-specific fields from the offer
     let offer = item.get("offer");
 
+    // The API puts the original price in offer.price and the reduced price in offer.promotionPrice
+    let promotion_price = offer
+        .and_then(|o| o.get("promotionPrice"))
+        .and_then(|p| {
+            p.get("effectiveValue")
+                .or_else(|| p.get("advertisedValue"))
+                .and_then(|v| v.as_f64())
+        });
+
+    // sale_price = promotionPrice if available, otherwise fall back to the parsed price
+    let sale_price = promotion_price.or(summary.price);
+    // original_price = the regular offer.price when a promotionPrice exists
+    let original_price = if promotion_price.is_some() {
+        summary.price // offer.price is the original when promotionPrice exists
+    } else {
+        summary.original_price
+    };
+
+    // Extract discount label from badges (e.g., "31%") or promotionType
     let discount_label = offer
-        .and_then(|o| o.get("promotionType"))
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string())
+        .and_then(|o| o.get("badges"))
+        .and_then(|b| b.as_array())
+        .and_then(|arr| {
+            arr.iter().find_map(|badge| {
+                badge.get("description").and_then(|v| v.as_str()).map(|s| s.to_string())
+            })
+        })
         .or_else(|| {
             offer
-                .and_then(|o| o.get("price"))
-                .and_then(|p| p.get("promotionPrice"))
+                .and_then(|o| o.get("promotionType"))
                 .and_then(|v| v.as_str())
                 .map(|s| s.to_string())
         });
 
-    let discount_percent = summary
-        .original_price
-        .zip(summary.price)
+    let discount_percent = original_price
+        .zip(sale_price)
         .and_then(|(orig, sale)| {
             if orig > 0.0 && sale < orig {
                 Some(((1.0 - sale / orig) * 100.0).round() as u32)
@@ -202,23 +223,37 @@ fn parse_promotion_from_detail(
 
     // Use promotion period dates from the search response
     let valid_from = offer
-        .and_then(|o| o.get("validFrom"))
+        .and_then(|o| o.get("promotionDateRange"))
+        .and_then(|r| r.get("startDate"))
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
+        .or_else(|| {
+            offer
+                .and_then(|o| o.get("validFrom"))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string())
+        })
         .or_else(|| start_date.clone());
 
     let valid_until = offer
-        .and_then(|o| o.get("validUntil"))
+        .and_then(|o| o.get("promotionDateRange"))
+        .and_then(|r| r.get("endDate"))
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
+        .or_else(|| {
+            offer
+                .and_then(|o| o.get("validUntil"))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string())
+        })
         .or_else(|| end_date.clone());
 
     Some(Promotion {
         id: summary.id,
         name: summary.name,
         brand: summary.brand,
-        original_price: summary.original_price,
-        sale_price: summary.price,
+        original_price,
+        sale_price,
         discount_percent,
         discount_label,
         valid_from,
