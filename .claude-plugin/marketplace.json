@@ -1,0 +1,21 @@
+{
+  "name": "migros-cli-skills",
+  "owner": {
+    "name": "SeverinAlexB"
+  },
+  "metadata": {
+    "description": "Skills for searching Migros products, prices, and promotions",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "migros-agent",
+      "description": "Use migros-cli to search products, view details, and find promotions on Migros",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/migros-agent"
+      ]
+    }
+  ]
+}
