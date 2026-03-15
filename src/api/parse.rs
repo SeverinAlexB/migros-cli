@@ -297,7 +297,9 @@ fn get_nutrition(item: &serde_json::Value) -> Option<NutritionInfo> {
             .and_then(|v| v.as_str())
             .unwrap_or("");
 
-        if label.contains("energy") || label.contains("energie") {
+        if label.contains("energy") || label.contains("energie") || label.contains("energia")
+            || label.contains("energetico")
+        {
             // Parse "287 kJ (69 kcal)" format
             if let Some(kj) = parse_nutrient_value(value_str, "kJ") {
                 info.energy_kj = Some(kj);
@@ -305,19 +307,37 @@ fn get_nutrition(item: &serde_json::Value) -> Option<NutritionInfo> {
             if let Some(kcal) = parse_nutrient_value(value_str, "kcal") {
                 info.energy_kcal = Some(kcal);
             }
-        } else if label.contains("saturate") || label.contains("gesättigt") || label.starts_with("of which sat") || label.starts_with("dont acides") {
+        } else if label.contains("saturate") || label.contains("gesättigt")
+            || label.starts_with("of which sat") || label.starts_with("dont acides")
+            || label.contains("acidi grassi saturi") || label.contains("saturés")
+        {
             info.saturated_fat = parse_grams(value_str);
-        } else if label.contains("fat") || label.contains("fett") || label.starts_with("graisse") || label.starts_with("lipid") {
+        } else if label.contains("fat") || label.contains("fett")
+            || label.starts_with("graisse") || label.starts_with("lipid")
+            || label == "grassi" || label.starts_with("grassi")
+            || label.starts_with("matières grasses")
+        {
             info.fat = parse_grams(value_str);
-        } else if label.contains("sugar") || label.contains("zucker") || label.starts_with("of which sugar") || label.starts_with("dont sucre") {
+        } else if label.contains("sugar") || label.contains("zucker")
+            || label.starts_with("of which sugar") || label.starts_with("dont sucre")
+            || label.contains("zuccheri")
+        {
             info.sugars = parse_grams(value_str);
-        } else if label.contains("carbohydrate") || label.contains("kohlenhydrat") || label.starts_with("glucide") {
+        } else if label.contains("carbohydrate") || label.contains("kohlenhydrat")
+            || label.starts_with("glucide") || label.contains("carboidrat")
+        {
             info.carbohydrates = parse_grams(value_str);
-        } else if label.contains("fibre") || label.contains("fiber") || label.contains("faser") || label.contains("ballast") {
+        } else if label.contains("fibre") || label.contains("fiber")
+            || label.contains("faser") || label.contains("ballast")
+        {
             info.fiber = parse_grams(value_str);
-        } else if label.contains("protein") || label.contains("eiweiss") || label.starts_with("protéine") {
+        } else if label.contains("protein") || label.contains("eiweiss")
+            || label.starts_with("protéine")
+        {
             info.protein = parse_grams(value_str);
-        } else if label.contains("salt") || label.contains("salz") || label.starts_with("sel") {
+        } else if label.contains("salt") || label.contains("salz")
+            || label.starts_with("sel") || label == "sale" || label.starts_with("sale")
+        {
             info.salt = parse_grams(value_str);
         }
     }

@@ -27,8 +27,7 @@ struct TokenFile {
 pub struct MigrosClient {
     client: Client,
     cache_dir: PathBuf,
-    #[allow(dead_code)]
-    lang: String,
+    accept_language: String,
 }
 
 impl MigrosClient {
@@ -44,10 +43,17 @@ impl MigrosClient {
         fs::create_dir_all(cache_dir)
             .map_err(|e| AppError::Cache(format!("Failed to create cache directory: {e}")))?;
 
+        let accept_language = match lang {
+            "de" => "de-CH,de;q=0.9,en;q=0.5".to_string(),
+            "fr" => "fr-CH,fr;q=0.9,en;q=0.5".to_string(),
+            "it" => "it-CH,it;q=0.9,en;q=0.5".to_string(),
+            _ => "en,en-US;q=0.9".to_string(),
+        };
+
         Ok(Self {
             client,
             cache_dir: cache_dir.clone(),
-            lang: lang.to_string(),
+            accept_language,
         })
     }
 
@@ -274,6 +280,7 @@ impl MigrosClient {
                 .client
                 .get(url)
                 .header("accept", "application/json, text/plain, */*")
+                .header("accept-language", &self.accept_language)
                 .header("leshopch", &token)
                 .send()
                 .await?;
@@ -290,6 +297,7 @@ impl MigrosClient {
                         .client
                         .get(url)
                         .header("accept", "application/json, text/plain, */*")
+                        .header("accept-language", &self.accept_language)
                         .header("leshopch", &new_token)
                         .send()
                         .await?;
@@ -364,6 +372,7 @@ impl MigrosClient {
                 .client
                 .post(url)
                 .header("accept", "application/json, text/plain, */*")
+                .header("accept-language", &self.accept_language)
                 .header("content-type", "application/json")
                 .header("leshopch", &token)
                 .json(body)
@@ -382,6 +391,7 @@ impl MigrosClient {
                         .client
                         .post(url)
                         .header("accept", "application/json, text/plain, */*")
+                        .header("accept-language", &self.accept_language)
                         .header("content-type", "application/json")
                         .header("leshopch", &new_token)
                         .json(body)

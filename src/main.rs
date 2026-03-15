@@ -57,7 +57,7 @@ async fn main() -> Result<()> {
                     } else {
                         print!(
                             "{}",
-                            output::format_search_results(&result, Some(cached_at))
+                            output::format_search_results(&result, Some(cached_at), lang)
                         );
                     }
                     return Ok(());
@@ -72,7 +72,7 @@ async fn main() -> Result<()> {
             if config.json_output {
                 println!("{}", serde_json::to_string_pretty(&result)?);
             } else {
-                print!("{}", output::format_search_results(&result, None));
+                print!("{}", output::format_search_results(&result, None, lang));
             }
         }
 
@@ -93,7 +93,7 @@ async fn main() -> Result<()> {
                     } else {
                         print!(
                             "{}",
-                            output::format_product_detail(&product, section, Some(cached_at))
+                            output::format_product_detail(&product, section, Some(cached_at), lang)
                         );
                     }
                     return Ok(());
@@ -109,7 +109,7 @@ async fn main() -> Result<()> {
             if config.json_output {
                 println!("{}", serde_json::to_string_pretty(&product)?);
             } else {
-                print!("{}", output::format_product_detail(&product, section, None));
+                print!("{}", output::format_product_detail(&product, section, None, lang));
             }
         }
 
@@ -135,7 +135,7 @@ async fn main() -> Result<()> {
                     } else {
                         print!(
                             "{}",
-                            output::format_promotions(&result, Some(cached_at))
+                            output::format_promotions(&result, Some(cached_at), lang)
                         );
                     }
                     return Ok(());
@@ -156,7 +156,7 @@ async fn main() -> Result<()> {
             if config.json_output {
                 println!("{}", serde_json::to_string_pretty(&result)?);
             } else {
-                print!("{}", output::format_promotions(&result, None));
+                print!("{}", output::format_promotions(&result, None, lang));
             }
         }
     }
